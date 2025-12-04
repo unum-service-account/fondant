@@ -8,6 +8,7 @@ import pytest
 from fondant.cli import (
     ComponentImportError,
     DatasetImportError,
+    UnsafeModuleImportError,
     build,
     compile_kfp,
     compile_local,
@@ -86,6 +87,12 @@ def test_get_module(module_str):
     """Test get module method."""
     module = get_module(module_str)
     assert module.__name__ == "examples.example_modules.component"
+
+
+def test_get_module_rejects_untrusted_modules():
+    """Ensure get_module fails for modules outside trusted roots."""
+    with pytest.raises(UnsafeModuleImportError):
+        get_module("logging")
 
 
 def test_get_module_error():
@@ -367,6 +374,23 @@ def test_local_run_cloud_credentials(mock_docker_installation):
                 ],
                 env=dict(os.environ, DOCKER_DEFAULT_PLATFORM="linux/amd64"),
             )
+
+
+def test_run_local_rejects_untrusted_modules():
+    """Ensure unsafe module imports are not treated as spec file fallbacks."""
+    args = argparse.Namespace(
+        ref="logging",
+        extra_volumes=None,
+        build_arg=[],
+        working_directory="./dummy-dir",
+        auth_provider=None,
+    )
+    with patch(
+        "fondant.cli.dataset_from_string",
+        side_effect=UnsafeModuleImportError("unsafe"),
+    ):
+        with pytest.raises(UnsafeModuleImportError):
+            run_local(args)
 
 
 def test_kfp_run(tmp_path_factory):

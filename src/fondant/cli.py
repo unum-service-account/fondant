@@ -17,6 +17,7 @@ If you want to extend the cli you can add a new subcommand by registering a new 
 import argparse
 import ast
 import importlib
+import importlib.util
 import inspect
 import logging
 import shutil
@@ -641,7 +642,9 @@ def run_local(args):
 
     try:
         dataset = dataset_from_string(args.ref)
-    except ModuleNotFoundError:
+    except ModuleNotFoundError as exc:
+        if isinstance(exc, UnsafeModuleImportError):
+            raise
         dataset = args.ref
 
     runner = DockerRunner()
@@ -662,7 +665,9 @@ def run_kfp(args):
         raise ValueError(msg)
     try:
         ref = dataset_from_string(args.ref)
-    except ModuleNotFoundError:
+    except ModuleNotFoundError as exc:
+        if isinstance(exc, UnsafeModuleImportError):
+            raise
         ref = args.ref
 
     runner = KubeflowRunner(host=args.host)
@@ -675,7 +680,9 @@ def run_vertex(args):
 
     try:
         ref = dataset_from_string(args.ref)
-    except ModuleNotFoundError:
+    except ModuleNotFoundError as exc:
+        if isinstance(exc, UnsafeModuleImportError):
+            raise
         ref = args.ref
 
     runner = VertexRunner(
@@ -693,7 +700,9 @@ def run_sagemaker(args):
 
     try:
         ref = dataset_from_string(args.ref)
-    except ModuleNotFoundError:
+    except ModuleNotFoundError as exc:
+        if isinstance(exc, UnsafeModuleImportError):
+            raise
         ref = args.ref
 
     runner = SagemakerRunner()
@@ -757,6 +766,62 @@ class DatasetImportError(Exception):
     """Error raised when an import from module is not valid."""
 
 
+class UnsafeModuleImportError(ModuleNotFoundError):
+    """Error raised when a module resolves outside trusted roots."""
+
+
+def _path_is_relative_to(path: Path, base: Path) -> bool:
+    """Return True if path is located under base."""
+    try:
+        path.relative_to(base)
+    except ValueError:
+        return False
+    else:
+        return True
+
+
+def _get_trusted_import_roots() -> tuple[Path, ...]:
+    """Return directories considered safe for dynamic imports."""
+    roots = {Path.cwd().resolve()}
+    try:
+        roots.add(Path(__file__).resolve().parent)
+    except (RuntimeError, OSError):
+        # Fallback to cwd only if __file__ cannot be resolved, but this should
+        # not happen under normal circumstances.
+        pass
+    return tuple(roots)
+
+
+def _ensure_trusted_module(module_str: str) -> None:
+    """Validate that a module resolves to a trusted directory before import."""
+    try:
+        spec = importlib.util.find_spec(module_str)
+    except (ImportError, AttributeError, ValueError) as exc:
+        msg = f"`{module_str}` was not found. Please provide a valid module."
+        raise ModuleNotFoundError(msg) from exc
+
+    if spec is None or spec.origin is None:
+        msg = f"`{module_str}` could not be resolved to a loadable module."
+        raise ModuleNotFoundError(msg)
+
+    if spec.origin in {"built-in", "frozen"}:
+        msg = (
+            f"Importing `{module_str}` is not allowed because its origin "
+            f"`{spec.origin}` cannot be tied to a trusted directory."
+        )
+        raise UnsafeModuleImportError(msg)
+
+    module_path = Path(spec.origin).resolve()
+    trusted_roots = _get_trusted_import_roots()
+    if not any(_path_is_relative_to(module_path, root) for root in trusted_roots):
+        roots_display = ", ".join(str(root) for root in trusted_roots)
+        msg = (
+            f"Module `{module_str}` resolves to `{module_path}` which is outside the "
+            f"trusted import roots ({roots_display})."
+        )
+        raise UnsafeModuleImportError(msg)
+
+
 def get_module(module_str: str) -> ModuleType:
     """Function that retrieves module from a module string."""
     if ".py" in module_str:
@@ -765,10 +830,13 @@ def get_module(module_str: str) -> ModuleType:
     module_str = module_str.replace("/", ".")
 
     try:
+        _ensure_trusted_module(module_str)
         module = importlib.import_module(module_str)
-    except ModuleNotFoundError:
+    except ModuleNotFoundError as exc:
+        if isinstance(exc, UnsafeModuleImportError):
+            raise
         msg = f"`{module_str}` was not found. Please provide a valid module."
-        raise ModuleNotFoundError(msg)
+        raise ModuleNotFoundError(msg) from exc
 
     return module
 
