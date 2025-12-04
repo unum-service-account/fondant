@@ -19,5 +19,9 @@ WORKDIR /component/src
 
 # Copy over src-files
 COPY src/ .
+RUN useradd --create-home --shell /bin/bash appuser && \
+    chown -R appuser /component
 
+
+USER appuser
 ENTRYPOINT ["fondant", "execute", "main"]
