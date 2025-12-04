@@ -20,4 +20,9 @@ WORKDIR /component/src
 # Copy over src-files
 COPY src/ .
 
+# Create and switch to non-root runtime user
+RUN useradd --create-home --shell /bin/bash fondant \
+    && chown -R fondant:fondant /component
+USER fondant
+
 ENTRYPOINT ["fondant", "execute", "main"]
