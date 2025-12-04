@@ -17,6 +17,11 @@ COPY ./app /app
 
 WORKDIR /app
 
+RUN useradd -m -u 1001 streamlit && \
+    chown -R streamlit:streamlit /app
+
+USER streamlit
+
 
 ENTRYPOINT [ "streamlit", "run", "/app/main.py", "--server.headless", "true", \
  "--server.fileWatcherType", "none", "--browser.gatherUsageStats", "false", \
