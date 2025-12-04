@@ -25,5 +25,10 @@ RUN python -m pytest tests
 
 FROM base
 WORKDIR /component/src
+RUN useradd -ms /bin/bash fondant_user && \
+    mkdir -p /component && \
+    chown -R fondant_user /component
+USER fondant_user
+
 ENTRYPOINT ["fondant", "execute", "main"]
 
