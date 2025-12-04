@@ -75,7 +75,7 @@ Transformers.
 fondant[component]
 Pillow==10.0.1
 torch==2.0.1
-transformers==4.29.2
+transformers==4.53.0
 ```
 
 Refer to this [section](publishing_components.md) to find out how to build and publish your components to use them in 
