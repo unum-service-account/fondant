@@ -25,4 +25,7 @@ RUN python -m pytest tests
 
 FROM base
 WORKDIR /component/src
+RUN useradd --create-home --shell /bin/bash --uid 1000 component && \
+    chown -R component:component /component
+USER component
 ENTRYPOINT ["fondant", "execute", "main"]
