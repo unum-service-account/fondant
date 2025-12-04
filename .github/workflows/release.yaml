@@ -48,7 +48,7 @@ jobs:
         pip download fondant==$GITHUB_REF_NAME -d dist --index-url https://test.pypi.org/simple/ --no-deps --no-binary fondant
 
     - name: Publish distribution 📦 to PyPI if triggered by release
-      uses: pypa/gh-action-pypi-publish@v1.8.6
+      uses: pypa/gh-action-pypi-publish@v1.13.0
       with:
         name: pypi
         url: https://pypi.org/p/fondant
