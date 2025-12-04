@@ -24,5 +24,8 @@ RUN pip3 install --no-cache-dir -r tests/requirements.txt
 RUN python -m pytest tests
 
 FROM base
+RUN useradd --create-home --shell /bin/bash component && \
+    chown -R component:component /component
 WORKDIR /component/src
+USER component
 ENTRYPOINT ["fondant", "execute", "main"]
