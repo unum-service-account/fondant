@@ -19,5 +19,11 @@ WORKDIR /component/src
 
 # Copy over src-files
 COPY src/ .
+# Create a dedicated non-root user and group
+RUN groupadd --system --gid 1001 fondant && \
+    useradd --system --uid 1001 --gid fondant --home /home/fondant --create-home fondant && \
+    chown -R fondant:fondant /component
+
+USER fondant
 
 ENTRYPOINT ["fondant", "execute", "main"]

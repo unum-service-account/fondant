@@ -13,6 +13,12 @@ RUN pip3 install fondant[aws,azure,gcp]@git+https://github.com/ml6team/fondant@$
 # Set the working directory to the component folder
 WORKDIR /component
 COPY src/ src/
+# Create a dedicated non-root user and group
+RUN groupadd --system --gid 1001 fondant && \
+    useradd --system --uid 1001 --gid fondant --home /home/fondant --create-home fondant && \
+    chown -R fondant:fondant /component
+
+USER fondant
 
 FROM base as test
 COPY tests/ tests/
