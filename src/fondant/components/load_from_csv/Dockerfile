@@ -21,4 +21,10 @@ RUN python -m pytest tests
 
 FROM base
 WORKDIR /component/src
+# Drop root privileges
+RUN useradd --create-home --shell /bin/bash appuser && \
+    mkdir -p /component && \
+    chown -R appuser /component
+USER appuser
+
 ENTRYPOINT ["fondant", "execute", "main"]
