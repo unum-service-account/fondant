@@ -25,4 +25,6 @@ RUN python -m pytest tests
 
 FROM base
 WORKDIR /component/src
+RUN useradd --create-home --shell /bin/bash appuser
+USER appuser
 ENTRYPOINT ["fondant", "execute", "main"]
