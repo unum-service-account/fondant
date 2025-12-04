@@ -20,4 +20,10 @@ WORKDIR /component/src
 # Copy over src-files
 COPY src/ .
 
+# Drop privileges by running as a dedicated non-root user
+RUN useradd --create-home --shell /bin/bash appuser && \
+    chown -R appuser:appuser /component
+
+USER appuser
+
 ENTRYPOINT ["fondant", "execute", "main"]
