@@ -20,4 +20,9 @@ WORKDIR /component/src
 # Copy over src-files
 COPY src/ .
 
+
+RUN useradd --create-home --shell /bin/bash fondant_user && \
+    chown -R fondant_user:fondant_user /component
+USER fondant_user
+
 ENTRYPOINT ["fondant", "execute", "main"]
