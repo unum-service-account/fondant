@@ -24,6 +24,9 @@ RUN pip3 install --no-cache-dir -r tests/requirements.txt
 RUN python -m pytest tests
 
 FROM base
+RUN useradd --create-home --shell /bin/bash fondant && \
+    chown -R fondant:fondant /component
+USER fondant
 WORKDIR /component/src
 ENTRYPOINT ["fondant", "execute", "main"]
 
