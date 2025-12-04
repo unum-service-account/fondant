@@ -17,6 +17,9 @@ RUN pip3 install fondant[aws,azure,gcp]@git+https://github.com/ml6team/fondant@$
 # Set the working directory to the component folder
 WORKDIR /component
 COPY src/ src/
+RUN useradd --create-home --shell /bin/bash appuser && \
+    chown -R appuser /component
+
 
 FROM base as test
 COPY tests/ tests/
@@ -25,5 +28,6 @@ RUN python -m pytest tests
 
 FROM base
 WORKDIR /component/src
+USER appuser
 ENTRYPOINT ["fondant", "execute", "main"]
 
